@@ -7,7 +7,10 @@
  * "None of these times work for me" stays possible, with a free-text answer.
  * Several groups can share a day & time: they are shown side by side and then
  * also carry their group name so applicants can tell them apart.
+ * The language and online/in-person answers sort the slots: groups that match both are shown,
+ * the others (other language or format) sit behind "Show more". Chosen slots always stay visible.
  */
+import { useState } from "react";
 
 export interface PublicSlot {
   id: string;
@@ -27,6 +30,16 @@ const ORDINAL = ["1st choice", "2nd choice", "3rd choice"];
 const FORMAT_LABEL: Record<string, string> = { online: "Online", hybrid: "Hybrid", in_person: "In person" };
 const LANGUAGE_LABEL: Record<string, string> = { en: "English", nl: "Dutch", both: "Dutch or English" };
 
+/** Does a slot fit the applicant's answers? Hybrid groups fit both online and in person. */
+function fitsLanguage(slotLanguage: string | null, wanted: string) {
+  if (!wanted || wanted === "both" || !slotLanguage || slotLanguage === "both") return true;
+  return slotLanguage === wanted;
+}
+function fitsFormat(slotFormat: string | null, wanted: string) {
+  if (!wanted || wanted === "no_preference" || !slotFormat || slotFormat === "hybrid") return true;
+  return slotFormat === wanted;
+}
+
 function shortDate(d: string) {
   return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
@@ -39,6 +52,8 @@ export function SlotPicker({
   onNoneFitChange,
   noneText,
   onNoneTextChange,
+  languagePreference = "",
+  formatPreference = "",
 }: {
   slots: PublicSlot[];
   choices: string[];
@@ -47,7 +62,12 @@ export function SlotPicker({
   onNoneFitChange: (v: boolean) => void;
   noneText: string;
   onNoneTextChange: (v: string) => void;
+  /** The applicant's language answer ("nl" | "en" | "both"). */
+  languagePreference?: string;
+  /** The applicant's online/in-person answer ("online" | "in_person" | "no_preference"). */
+  formatPreference?: string;
 }) {
+  const [showAll, setShowAll] = useState(false);
   function toggle(slot: PublicSlot) {
     if (choices.includes(slot.id)) {
       onChoicesChange(choices.filter((c) => c !== slot.id));
@@ -70,6 +90,15 @@ export function SlotPicker({
       (a.dates[0] ?? "").localeCompare(b.dates[0] ?? "")
   );
 
+  // Best matches first; groups that don't fit both answers go behind "Show more".
+  const score = (s: PublicSlot) =>
+    (fitsLanguage(s.language, languagePreference) ? 1 : 0) + (fitsFormat(s.format, formatPreference) ? 1 : 0);
+  const matching = grouped.filter((s) => score(s) === 2);
+  const others = grouped.filter((s) => score(s) < 2).sort((a, b) => score(b) - score(a));
+  const noMatch = matching.length === 0 && others.length > 0;
+  const visible = showAll || noMatch ? [...matching, ...others] : [...matching, ...others.filter((s) => choices.includes(s.id))];
+  const hiddenCount = grouped.length - visible.length;
+
   return (
     <div className="space-y-3">
       <p className="text-xs" style={{ color: "var(--text-muted)" }}>
@@ -77,7 +106,7 @@ export function SlotPicker({
         away; your 2nd and 3rd choices help us if we need to move people around.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        {grouped.map((s) => {
+        {visible.map((s) => {
           const shared = (perTiming.get(s.timingLabel) ?? 0) > 1;
           const rank = choices.indexOf(s.id);
           const chosen = rank >= 0;
@@ -103,6 +132,14 @@ export function SlotPicker({
               <p className="pr-20 font-serif text-lg" style={{ color: "var(--text-primary)" }}>{s.timingLabel}</p>
               {shared && s.name && (
                 <p className="text-sm font-medium" style={{ color: "var(--color-ea-teal)" }}>{s.name}</p>
+              )}
+              {score(s) < 2 && (
+                <p className="text-xs font-medium text-amber-700">
+                  {[
+                    !fitsLanguage(s.language, languagePreference) && "Other language",
+                    !fitsFormat(s.format, formatPreference) && "Other format",
+                  ].filter(Boolean).join(" · ")}
+                </p>
               )}
               {s.dates.length > 0 && (
                 <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
@@ -146,6 +183,24 @@ export function SlotPicker({
           );
         })}
       </div>
+
+      {noMatch && (
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+          No group matches both your language and online/in-person answers, so all times are shown.
+        </p>
+      )}
+      {!noMatch && (hiddenCount > 0 || (showAll && others.length > 0)) && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="text-sm font-medium underline underline-offset-2"
+          style={{ color: "var(--color-ea-teal)" }}
+        >
+          {showAll
+            ? "Show fewer"
+            : `Show more (${hiddenCount} other ${hiddenCount === 1 ? "group" : "groups"} in another language or format)`}
+        </button>
+      )}
 
       <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
         <input

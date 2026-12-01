@@ -52,9 +52,17 @@ const STEPS: Step[] = [
           save. Open groups appear on the application form straight away, and each group&apos;s sessions are created
           automatically once it has a facilitator.
         </p>
+        <p>
+          With <A href="/admin/google">Google Calendar</A> connected (once), each group then gets one calendar invite
+          from programmes@ with a Google Meet link: the facilitator straight away, applicants as soon as they book
+          the group (their reserved place).
+        </p>
       </>
     ),
-    links: [{ href: "/admin/groups?tab=setup", label: "Groups → Set up" }],
+    links: [
+      { href: "/admin/groups?tab=setup", label: "Groups → Set up" },
+      { href: "/admin/google", label: "Google Calendar" },
+    ],
   },
   {
     title: "Recruit participants",
@@ -115,8 +123,10 @@ const STEPS: Step[] = [
     body: (
       <>
         <p>
-          The five sessions of each group already exist (created automatically). Facilitators add their meeting
-          link on their Sessions page (once for all sessions), move a session if needed, and read the facilitator guide. Their <strong>checklist</strong> (invite email, Meet link, group chat, preparing each
+          The five sessions of each group already exist (created automatically), and with Google Calendar connected
+          everyone has them in their calendar with a Meet link. Without it, facilitators add their meeting link on their
+          Sessions page (once for all sessions). Facilitators move a session on the site if needed (Google then updates
+          everyone) and read the facilitator guide. Their <strong>checklist</strong> (invite email, Meet link, group chat, preparing each
           session…) is on their group&apos;s Overview page and on the guide page; follow their progress in the{" "}
           <A href="/admin/tracker">Tracker</A>. Check in <A href="/admin/sessions">Sessions</A> that every group has its
           sessions and a link. Participants get an automatic reminder email 24 hours before each session.

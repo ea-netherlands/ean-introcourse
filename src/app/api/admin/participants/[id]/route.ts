@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { syncGroupSessions } from "@/lib/session-sync";
+import { syncGroupCalendar } from "@/lib/calendar-sync";
 import {
   db,
   participants,
@@ -42,7 +43,7 @@ export async function PATCH(req: NextRequest, { params }: Context) {
     return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   }
 
-  const [existing] = await db.select({ id: participants.id }).from(participants).where(eq(participants.id, id)).limit(1);
+  const [existing] = await db.select({ id: participants.id, groupId: participants.groupId }).from(participants).where(eq(participants.id, id)).limit(1);
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -52,6 +53,10 @@ export async function PATCH(req: NextRequest, { params }: Context) {
   if (update.status === "pending") await db.delete(httpSessions).where(eq(httpSessions.participantId, id));
   // Moved into a group: add them to its upcoming sessions (reminders).
   if (typeof update.groupId === "string") await syncGroupSessions(update.groupId);
+  // Moved out of a group (or their role changed): update that group's Google Calendar invite.
+  if (existing.groupId && (("groupId" in update && update.groupId !== existing.groupId) || "role" in update)) {
+    await syncGroupCalendar(existing.groupId);
+  }
   return NextResponse.json({ ok: true });
 }
 
@@ -59,7 +64,7 @@ export async function DELETE(req: NextRequest, { params }: Context) {
   await ensureMigrated();
   const { id } = await params;
 
-  const [existing] = await db.select({ id: participants.id }).from(participants).where(eq(participants.id, id)).limit(1);
+  const [existing] = await db.select({ id: participants.id, groupId: participants.groupId }).from(participants).where(eq(participants.id, id)).limit(1);
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -76,5 +81,6 @@ export async function DELETE(req: NextRequest, { params }: Context) {
     .where(eq(fellowshipSessions.facilitatorId, id));
 
   await db.delete(participants).where(eq(participants.id, id));
+  if (existing.groupId) await syncGroupCalendar(existing.groupId);
   return NextResponse.json({ ok: true });
 }

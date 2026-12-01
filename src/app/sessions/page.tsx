@@ -19,7 +19,7 @@ import { SiteHeader } from "@/components/site-header";
 import { FacilitatorSessionForm } from "./facilitator-session-form";
 import { EditSession, GroupMeetLink } from "./session-tools";
 import { effectiveDates } from "@/lib/cohort-dates";
-import { googleCalendarConfigured } from "@/lib/google-calendar";
+import { googleCalendarConnected } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +132,7 @@ export default async function SessionsPage() {
             facilitators={facilitators}
             defaultGroupId={me.groupId ?? ""}
             defaultFacilitatorId={me.id}
-            googleConfigured={googleCalendarConfigured()}
+            googleConfigured={await googleCalendarConnected()}
           />
         </section>
 

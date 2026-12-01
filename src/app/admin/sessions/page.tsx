@@ -15,7 +15,7 @@ import {
 import { Badge } from "@/components/ui";
 import { NewSessionForm } from "./new-session-form";
 import { SessionGroupPicker } from "./group-picker";
-import { googleCalendarConfigured } from "@/lib/google-calendar";
+import { googleCalendarConnected } from "@/lib/google-calendar";
 import { formatGroupTiming } from "@/lib/availability";
 
 export const dynamic = "force-dynamic";
@@ -123,7 +123,7 @@ export default async function AdminSessionsPage({ searchParams }: { searchParams
           fixedGroupId={selected?.id ?? null}
           existingDates={sessions.map((x) => x.scheduledAt.toISOString())}
           facilitators={facilitators}
-          googleConfigured={googleCalendarConfigured()}
+          googleConfigured={await googleCalendarConnected()}
         />
       </div>
 

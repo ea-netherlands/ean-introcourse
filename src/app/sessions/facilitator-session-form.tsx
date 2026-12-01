@@ -242,7 +242,7 @@ export function FacilitatorSessionForm({
               </span>
               {!googleConfigured && (
                 <p className="text-xs mt-0.5" style={{ color: "#d97706" }}>
-                  GOOGLE_* env vars not set — configure them to enable this.
+                  Not available yet: Google Calendar isn't connected.
                 </p>
               )}
               {googleConfigured && createMeet && (

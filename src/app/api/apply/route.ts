@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { db, applications, participants, ensureMigrated } from "@/db";
 import { eq } from "drizzle-orm";
 import { newId } from "@/lib/ids";
 import { sendEmail, btn, escapeHtml } from "@/lib/email";
 import { appUrl } from "@/lib/url";
 import { claimPlace, describeSlot, getSlot, inTransaction, listSlots } from "@/lib/slots";
+import { syncGroupCalendar } from "@/lib/calendar-sync";
 
 const CONTACT_EMAIL = "programmes@effectiefaltruisme.nl";
 
@@ -116,6 +117,11 @@ export async function POST(req: NextRequest) {
     await db.insert(applications).values(values);
   }
   const bookedSlot = await getSlot(values.slotId);
+  // Reserved place: add them to the group's Google Calendar invite once the response is sent.
+  if (values.slotId) {
+    const slotId = values.slotId;
+    after(() => syncGroupCalendar(slotId).then(() => undefined));
+  }
 
   // Confirmation to the applicant (+ heads-up to the coordinator). Email
   // problems must never make a stored application look like it failed.

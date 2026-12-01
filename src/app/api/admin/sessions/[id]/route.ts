@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureMigrated, fellowshipSessions, sessionAttendance } from "@/db";
+import { syncGroupCalendar } from "@/lib/calendar-sync";
 
 interface Context { params: Promise<{ id: string }> }
 
@@ -25,15 +26,20 @@ export async function PATCH(req: NextRequest, { params }: Context) {
     return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   }
 
+  const [before] = await db.select({ groupId: fellowshipSessions.groupId }).from(fellowshipSessions).where(eq(fellowshipSessions.id, id)).limit(1);
   await db.update(fellowshipSessions).set(update).where(eq(fellowshipSessions.id, id));
+  // Google Calendar follows (old and new group when the session moved to another group).
+  for (const g of new Set([before?.groupId, update.groupId as string | null | undefined])) if (g) await syncGroupCalendar(g);
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(_req: NextRequest, { params }: Context) {
   await ensureMigrated();
   const { id } = await params;
+  const [before] = await db.select({ groupId: fellowshipSessions.groupId }).from(fellowshipSessions).where(eq(fellowshipSessions.id, id)).limit(1);
   // Delete attendance rows first (FK constraint)
   await db.delete(sessionAttendance).where(eq(sessionAttendance.sessionId, id));
   await db.delete(fellowshipSessions).where(eq(fellowshipSessions.id, id));
+  if (before?.groupId) await syncGroupCalendar(before.groupId);
   return NextResponse.json({ ok: true });
 }

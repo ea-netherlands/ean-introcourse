@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, count, ne } from "drizzle-orm";
 import { cohortKey } from "@/app/admin/groups/cohort";
 import { syncGroupSessions } from "@/lib/session-sync";
+import { deleteGroupCalendar } from "@/lib/calendar-sync";
 import { db, groups, participants, fellowshipSessions, ensureMigrated } from "@/db";
 
 interface Context { params: Promise<{ id: string }> }
@@ -88,7 +89,7 @@ export async function DELETE(_req: NextRequest, { params }: Context) {
   await ensureMigrated();
   const { id } = await params;
 
-  const [existing] = await db.select({ id: groups.id }).from(groups).where(eq(groups.id, id)).limit(1);
+  const [existing] = await db.select({ id: groups.id, googleEventId: groups.googleEventId }).from(groups).where(eq(groups.id, id)).limit(1);
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -109,5 +110,6 @@ export async function DELETE(_req: NextRequest, { params }: Context) {
   await db.update(fellowshipSessions).set({ groupId: null }).where(eq(fellowshipSessions.groupId, id));
 
   await db.delete(groups).where(eq(groups.id, id));
+  await deleteGroupCalendar(existing.googleEventId); // Google sends the guests a cancellation
   return NextResponse.json({ ok: true });
 }

@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gt } from "drizzle-orm";
 import { db, ensureMigrated, fellowshipSessions } from "@/db";
 import { canAccessGroup, getCurrentParticipant } from "@/lib/auth";
+import { syncGroupCalendar } from "@/lib/calendar-sync";
 
 export async function POST(req: NextRequest) {
   await ensureMigrated();
@@ -22,5 +23,6 @@ export async function POST(req: NextRequest) {
   const where = and(eq(fellowshipSessions.groupId, groupId), gt(fellowshipSessions.scheduledAt, new Date()));
   const rows = await db.select({ id: fellowshipSessions.id }).from(fellowshipSessions).where(where);
   await db.update(fellowshipSessions).set({ meetLink: link || null }).where(where);
+  await syncGroupCalendar(groupId); // the invite shows the new link
   return NextResponse.json({ ok: true, updated: rows.length });
 }

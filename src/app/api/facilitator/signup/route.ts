@@ -3,6 +3,7 @@ import { db, ensureMigrated, participants } from "@/db";
 import { eq } from "drizzle-orm";
 import { newId } from "@/lib/ids";
 import bcryptjs from "bcryptjs";
+import { cleanLinkedinUrl } from "@/lib/whatsapp";
 
 export async function POST(req: NextRequest) {
   await ensureMigrated();
@@ -19,6 +20,9 @@ export async function POST(req: NextRequest) {
   if (!password || password.length < 8) return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
 
   const normalEmail = email.trim().toLowerCase();
+  let linkedinUrl: string | null = null;
+  try { linkedinUrl = cleanLinkedinUrl((body as { linkedinUrl?: unknown }).linkedinUrl); }
+  catch (err) { return NextResponse.json({ error: (err as Error).message }, { status: 400 }); }
 
   // Check duplicate email
   const existing = await db
@@ -38,6 +42,7 @@ export async function POST(req: NextRequest) {
     email: normalEmail,
     role: "facilitator",
     passwordHash,
+    linkedinUrl,
     status: "pending", // admin must approve
   });
 

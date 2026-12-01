@@ -8,6 +8,7 @@ import { and, eq, count, ne } from "drizzle-orm";
 import { cohortKey } from "@/app/admin/groups/cohort";
 import { syncGroupSessions } from "@/lib/session-sync";
 import { deleteGroupCalendar } from "@/lib/calendar-sync";
+import { cleanWhatsappUrl } from "@/lib/whatsapp";
 import { db, groups, participants, fellowshipSessions, ensureMigrated } from "@/db";
 
 interface Context { params: Promise<{ id: string }> }
@@ -35,6 +36,10 @@ export async function PATCH(req: NextRequest, { params }: Context) {
     update.capacity = body.capacity === null || body.capacity === "" || !Number.isFinite(n) ? null : Math.max(0, Math.floor(n));
   }
   if ("bookable" in body) update.bookable = Boolean(body.bookable);
+  if ("whatsappUrl" in body) {
+    try { update.whatsappUrl = cleanWhatsappUrl(body.whatsappUrl); }
+    catch (err) { return NextResponse.json({ error: (err as Error).message }, { status: 400 }); }
+  }
   if ("active" in body) {
     update.active = Boolean(body.active);
     // Deactivating a group graduates its participants. Facilitators (and admins) keep their

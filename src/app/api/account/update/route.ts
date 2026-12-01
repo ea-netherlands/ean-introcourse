@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureMigrated, participants } from "@/db";
 import { getCurrentParticipant } from "@/lib/auth";
+import { cleanLinkedinUrl } from "@/lib/whatsapp";
 
 export async function PATCH(req: NextRequest) {
   await ensureMigrated();
@@ -9,13 +10,17 @@ export async function PATCH(req: NextRequest) {
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
-  const updates: { bio?: string; avatarUrl?: string; name?: string } = {};
+  const updates: { bio?: string; avatarUrl?: string | null; name?: string; linkedinUrl?: string | null } = {};
 
   if (typeof body.bio === "string") updates.bio = body.bio.trim().slice(0, 500);
   if (typeof body.avatarUrl === "string") {
     // Only allow http/https URLs or empty string
     const url = body.avatarUrl.trim();
     if (url === "" || /^https?:\/\//.test(url)) updates.avatarUrl = url || null;
+  }
+  if ("linkedinUrl" in body) {
+    try { updates.linkedinUrl = cleanLinkedinUrl(body.linkedinUrl); }
+    catch (err) { return NextResponse.json({ error: (err as Error).message }, { status: 400 }); }
   }
   if (typeof body.name === "string" && body.name.trim().length >= 2) {
     updates.name = body.name.trim().slice(0, 100);

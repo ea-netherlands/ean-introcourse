@@ -44,6 +44,8 @@ export interface SlotView {
   active: boolean;
   cohort: string | null;
   facilitator: { id: string; name: string; avatarUrl: string | null } | null;
+  /** WhatsApp link on the start page of this group's members (admin only, never on /api/slots). */
+  whatsappUrl: string | null;
 }
 
 type Tx = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -87,6 +89,7 @@ export async function listSlots(opts: { bookableOnly: boolean; includeClosed?: b
       facilitatorName: participants.name,
       facilitatorAvatar: participants.avatarUrl,
       cohortStart: cohorts.startDate,
+      whatsappUrl: groups.whatsappUrl,
     })
     .from(groups)
     .leftJoin(participants, eq(participants.id, groups.facilitatorId))
@@ -129,6 +132,7 @@ export async function listSlots(opts: { bookableOnly: boolean; includeClosed?: b
       active: r.active,
       cohort: r.cohort,
       facilitator: r.facilitatorId ? { id: r.facilitatorId, name: r.facilitatorName ?? "", avatarUrl: r.facilitatorAvatar } : null,
+      whatsappUrl: r.whatsappUrl ?? null,
     };
   });
 }

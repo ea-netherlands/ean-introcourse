@@ -59,6 +59,7 @@ export default async function FacilitatorGroupOverviewPage({ params }: Props) {
       email: participants.email,
       status: participants.status,
       availability: participants.availability,
+      linkedinUrl: participants.linkedinUrl,
       createdAt: participants.createdAt,
     })
     .from(participants)
@@ -386,6 +387,14 @@ export default async function FacilitatorGroupOverviewPage({ params }: Props) {
                           </p>
                           <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
                             {member.email}
+                            {member.linkedinUrl && (
+                              <>
+                                {" · "}
+                                <a href={member.linkedinUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: "var(--color-ea-teal)" }}>
+                                  LinkedIn
+                                </a>
+                              </>
+                            )}
                           </p>
                         </div>
                       </div>

@@ -7,13 +7,14 @@
 import Link from "next/link";
 import { getAllWeeksWithLessons } from "@/lib/lessons";
 import { getCurrentParticipant } from "@/lib/auth";
+import { whatsappLinkFor } from "@/lib/whatsapp";
 
 export const metadata = { title: "Start here — EA Netherlands Intro Course" };
 
 const CONTACT = "programmes@effectiefaltruisme.nl";
 const FEEDBACK = "info@effectiefaltruisme.nl";
 
-function Step({ n, title, children, href, cta }: { n: number; title: string; children: React.ReactNode; href: string; cta: string }) {
+function Step({ n, title, children, href, cta, external }: { n: number; title: string; children: React.ReactNode; href: string; cta: string; external?: boolean }) {
   return (
     <li className="flex gap-4">
       <span
@@ -26,9 +27,15 @@ function Step({ n, title, children, href, cta }: { n: number; title: string; chi
       <div className="min-w-0 space-y-1">
         <p className="font-semibold" style={{ color: "var(--text-primary)" }}>{title}</p>
         <p className="text-[0.9375rem]" style={{ color: "var(--text-secondary)" }}>{children}</p>
-        <Link href={href} className="inline-flex items-center gap-1 text-sm font-semibold text-ea-teal hover:underline">
-          {cta} <span aria-hidden="true">→</span>
-        </Link>
+        {external ? (
+          <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-ea-teal hover:underline">
+            {cta} <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <Link href={href} className="inline-flex items-center gap-1 text-sm font-semibold text-ea-teal hover:underline">
+            {cta} <span aria-hidden="true">→</span>
+          </Link>
+        )}
       </div>
     </li>
   );
@@ -48,7 +55,9 @@ export default async function StartHerePage() {
   const me = await getCurrentParticipant().catch(() => null);
   const firstLesson = weeks[0]?.lessons[0];
   const firstLessonHref = firstLesson ? `/materials/${weeks[0].slug}/${firstLesson.id}` : "/materials/week-1";
-  const chatHref = me?.groupId ? "/chat?channel=group" : "/chat";
+  const chatHref = me?.groupId ? `/chat?g=${me.groupId}` : "/chat";
+  // Introductions happen in WhatsApp: the person's own, their group's or the community link.
+  const whatsapp = me ? await whatsappLinkFor(me) : null;
 
   return (
     <main className="flex-1 min-w-0">
@@ -82,9 +91,20 @@ export default async function StartHerePage() {
                 follow along. Not applied yet? You can <Link href="/apply" className="underline">apply here</Link>.
               </Step>
             )}
-            <Step n={2} title="Say hello to your group" href={chatHref} cta="Open the group chat">
-              Introduce yourself in the group chat: who you are, where you live and what brought you to the course.
-            </Step>
+            {whatsapp ? (
+              <Step n={2} title="Join the WhatsApp community and say hello" href={whatsapp.url} cta="Join on WhatsApp" external>
+                Introduce yourself there: who you are, where you live and what brought you to the course. Practical
+                questions for your group can also go in your group&apos;s <Link href={chatHref} className="underline">chat channel</Link> on this site.
+              </Step>
+            ) : me ? (
+              <Step n={2} title="Say hello to your group" href={chatHref} cta="Open the group chat">
+                Introduce yourself in the group chat: who you are, where you live and what brought you to the course.
+              </Step>
+            ) : (
+              <Step n={2} title="Join the WhatsApp community" href="/auth/login" cta="Sign in to get the link">
+                Introductions happen in our WhatsApp community. Once you&apos;re signed in, the link to join is right here.
+              </Step>
+            )}
             <Step n={3} title="Start with Week 1" href={firstLessonHref} cta="Go to the first lesson">
               Begin with &ldquo;{firstLesson?.title ?? "Welcome & course overview"}&rdquo; and work through the week
               before your first session.
@@ -122,9 +142,13 @@ export default async function StartHerePage() {
               Under every lesson you can ask questions and share thoughts with everyone in your cohort, including the
               facilitators.
             </Place>
-            <Place title="Group chat">
-              Your group&apos;s own space for introductions, practical questions and anything you want to continue
-              after a session.
+            <Place title="WhatsApp community">
+              Where everyone introduces themselves and stays in touch with the EA Netherlands community, also after
+              the course. The link is in step 2 above.
+            </Place>
+            <Place title="Chat">
+              The General channel for everyone, and your group&apos;s own channel for practical questions and anything
+              you want to continue after a session.
             </Place>
             <Place title="My account">
               Your profile, your progress per week, and your upcoming sessions with the meeting link and calendar

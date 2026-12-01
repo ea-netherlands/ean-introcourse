@@ -99,16 +99,16 @@ npx tsc --noEmit     # typecheck (passes as of 2026-11-12)
 - Migrations are **hand-written** SQL in `drizzle/NNNN_*.sql` (`drizzle-kit generate` needs a TTY).
   Separate statements with `--> statement-breakpoint`; prefer `ADD COLUMN IF NOT EXISTS`.
   Every file **must** also be added by hand to `drizzle/meta/_journal.json` or it is silently skipped.
-- Existing: 0000–0015 (`0008_group_timing`, `0009_application_study_field`, `0010_lesson_comments`,
-  `0011_slot_booking`, `0012_tracker`, `0013_clean_cohorts`, `0014_cohort_start`, `0015_google_calendar`). Ignore the stray
+- Existing: 0000–0016 (`0008_group_timing`, `0009_application_study_field`, `0010_lesson_comments`,
+  `0011_slot_booking`, `0012_tracker`, `0013_clean_cohorts`, `0014_cohort_start`, `0015_google_calendar`, `0016_whatsapp_linkedin`). Ignore the stray
   `0000_new_the_fallen.sql` (not in the journal). Production build runs `db:migrate` first.
 - `ensureMigrated()` caches per process → **restart the dev server after adding a migration**.
 - PGlite allows **one process**: stop the dev server before `npm run db:migrate`.
 - Tables: `participants` (role participant/facilitator/admin, status pending/active/completed,
-  passwordHash, groupId, availability, bio, avatar_url), `groups`, `applications`, `login_tokens`,
+  passwordHash, groupId, availability, bio, avatar_url, linkedin_url, whatsapp_url), `groups`, `applications`, `login_tokens`,
   `onboarding_tokens`, `http_sessions`, `lesson_progress`, `lesson_responses`, `group_posts`
   (`group_id` NULL = General chat), `group_post_replies`, `fellowship_sessions`,
-  `session_attendance`, `email_log`, `google_connection`. `exercise_responses` and `modules` are legacy/dead.
+  `session_attendance`, `email_log`, `google_connection`, `site_settings` (key/value). `exercise_responses` and `modules` are legacy/dead.
 - IDs via `newId(prefix)` in `src/lib/ids.ts` (`p_`, `f_`, `fs_`, …).
 
 ## Auth
@@ -155,6 +155,15 @@ npx tsc --noEmit     # typecheck (passes as of 2026-11-12)
 - **Apply draft:** `/apply` keeps the answers (not the privacy tick) in localStorage (`ean_apply_draft`)
   while someone fills it in, restores them after a refresh or closed tab (with a "Start over" link) and
   clears them after a successful submit.
+- **WhatsApp community** (migration 0016, `src/lib/whatsapp.ts`): introductions happen in WhatsApp, not the site chat
+  (General + group channels stay). Step 2 of "Start here" (`/materials`) links to, most specific first, the person's own
+  link (`participants.whatsapp_url`, admin participant page), their group's (`groups.whatsapp_url`, Groups → Set up) or
+  the general community link (`site_settings` "whatsapp_community_url", admin homepage card, `PUT /api/admin/settings`).
+  Only WhatsApp hosts are accepted (`cleanWhatsappUrl`); signed-out visitors don't see the link; `/api/slots` never
+  returns it. Without any link step 2 falls back to the group chat.
+- **LinkedIn** (`participants.linkedin_url`): shown on `/account`, the admin participant page and the facilitator's
+  Overview member list; people set it themselves (Edit profile), facilitators at sign-up, and accepting an application
+  copies the application form's LinkedIn. Only linkedin.com links (`cleanLinkedinUrl`).
 - **Follow-up form:** finished participants are invited to the EAN Fellowship Typeform
   (`FOLLOW_UP_FORM_URL` in `src/components/follow-up-card.tsx`) on `/graduated`, on `/account` (status
   completed or all lessons done) and under the last lesson.

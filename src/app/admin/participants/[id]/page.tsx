@@ -1,3 +1,5 @@
+import { ProfileLinks } from "./profile-links";
+import { whatsappLinkFor } from "@/lib/whatsapp";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -34,6 +36,8 @@ export default async function ParticipantDetailPage({ params }: Props) {
       status: participants.status,
       groupId: participants.groupId,
       groupName: groups.name,
+      linkedinUrl: participants.linkedinUrl,
+      whatsappUrl: participants.whatsappUrl,
       createdAt: participants.createdAt,
     })
     .from(participants)
@@ -187,6 +191,14 @@ export default async function ParticipantDetailPage({ params }: Props) {
             style={{ width: `${overallPct}%` }}
           />
         </div>
+
+        {/* LinkedIn + the WhatsApp link on their start page */}
+        <ProfileLinks
+          participantId={participant.id}
+          linkedinUrl={participant.linkedinUrl}
+          whatsappUrl={participant.whatsappUrl}
+          effectiveWhatsapp={await whatsappLinkFor(participant)}
+        />
 
         {/* Group assignment */}
         <GroupAssign

@@ -143,6 +143,17 @@ export default async function AccountPage() {
                 {me.bio}
               </p>
             )}
+            {me.linkedinUrl && (
+              <a
+                href={me.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1 text-sm font-medium hover:underline"
+                style={{ color: "var(--color-ea-teal)" }}
+              >
+                LinkedIn profile <span aria-hidden="true">↗</span>
+              </a>
+            )}
             <div className="flex flex-wrap gap-2 mt-3">
               <span
                 className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
@@ -174,6 +185,7 @@ export default async function AccountPage() {
           currentName={me.name}
           currentBio={me.bio ?? null}
           currentAvatarUrl={me.avatarUrl ?? null}
+          currentLinkedinUrl={me.linkedinUrl ?? null}
         />
 
         {/* Upcoming sessions */}

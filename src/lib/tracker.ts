@@ -43,37 +43,49 @@ export interface ChecklistTask {
   guide?: string | "week";
 }
 
+// Keys stay stable (ticks are stored per key); the texts follow the site (Dec 2026).
 export const CHECKLIST_TASKS: ChecklistTask[] = [
   {
     key: "invite",
-    label: "Send an invite email",
-    hint: "Introduce yourself and remind everyone to sign in to the Intro Course site and start the Week 1 materials.",
+    label: "Welcome your group",
+    hint: "Introduce yourself in the WhatsApp community (or by email) and ask everyone to sign in, finish their profile and start the Week 1 lessons on the site.",
     phases: ["start"],
   },
-  { key: "meet", label: "Create and send the Google Meet link", hint: "Plan your sessions on the Sessions page; participants get the link and a reminder.", phases: ["start"] },
+  {
+    key: "meet",
+    label: "Check your sessions and meeting link",
+    hint: "Your 5 sessions are created automatically, and everyone gets them as a calendar invite with a Google Meet link. Check the dates on your Sessions page; set your own link there only if you use another one, and move a session there if needed (everyone gets an update).",
+    phases: ["start"],
+  },
   {
     key: "chat",
-    label: "Set up a group chat",
-    hint: "Use the group chat on this site, or WhatsApp/Signal if your group prefers (the guide suggests asking at the end of week 1).",
+    label: "Join the WhatsApp community",
+    hint: "Introductions happen there (the link is on the Start here page). Your group's channel in the site's chat is for practical questions and follow-ups.",
     phases: ["start"],
     guide: GUIDE_WEEK_HEADINGS[1],
   },
   {
     key: "prepare",
     label: "Prepare the session",
-    hint: "Read the week's materials and the guide for that week; think of questions or exercises.",
+    hint: "Read the week's lessons and the guide for that week; think of questions or exercises.",
     phases: ["start", "s2", "s3", "s4", "s5"],
     guide: "week",
   },
   {
     key: "agenda",
-    label: "Send an agenda before the session",
-    hint: "So participants know what to expect.",
+    label: "Share an agenda before the session",
+    hint: "In your group's chat channel or WhatsApp, so participants know what to expect.",
     optional: true,
     phases: ["start", "s2", "s3", "s4", "s5"],
   },
-  { key: "inbox", label: "Check your inbox and reply to messages", phases: ["start", "s2", "s3", "s4", "s5", "after"] },
-  { key: "feedback", label: "Send out the feedback form", hint: "Finished participants also see the follow-up form on the site.", phases: ["after"] },
+  {
+    key: "attendance",
+    label: "Mark last session's attendance",
+    hint: "In the tracker's attendance table on your Overview page (present, partly or absent), so the EAN team can follow the group.",
+    phases: ["s2", "s3", "s4", "s5", "after"],
+  },
+  { key: "inbox", label: "Reply to messages", hint: "Check your group's chat channel, the lesson discussions and your email.", phases: ["start", "s2", "s3", "s4", "s5", "after"] },
+  { key: "feedback", label: "Remind everyone about the feedback form", hint: "Finished participants see the follow-up form on the site (My account and the last lesson); a short reminder helps.", phases: ["after"] },
   { key: "share", label: "Share your experience with the EAN team", hint: "What worked, what didn't, what you changed. Email programmes@effectiefaltruisme.nl or tell James.", phases: ["after"] },
 ];
 

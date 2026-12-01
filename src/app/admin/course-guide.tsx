@@ -57,6 +57,11 @@ const STEPS: Step[] = [
           from programmes@ with a Google Meet link: the facilitator straight away, applicants as soon as they book
           the group (their reserved place).
         </p>
+        <p>
+          Set the <strong>WhatsApp community</strong> link on the admin homepage: the &ldquo;Start here&rdquo; page invites
+          everyone to introduce themselves there. A group can have its own WhatsApp link (in its settings), and so can a
+          single person (on their participant page).
+        </p>
       </>
     ),
     links: [

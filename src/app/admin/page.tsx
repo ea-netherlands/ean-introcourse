@@ -6,6 +6,8 @@ import Link from "next/link";
 import { db, ensureMigrated, participants, groups, fellowshipSessions, sessionAttendance } from "@/db";
 import { eq, count, sql } from "drizzle-orm";
 import { getGoogleConnection, googleCalendarConnected } from "@/lib/google-calendar";
+import { getSetting, WHATSAPP_SETTING } from "@/lib/whatsapp";
+import { WhatsappSetting } from "./whatsapp-setting";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,7 @@ export default async function AdminHome() {
   const totalAttendanceRows = Number(attendanceStats[0]?.total ?? 0);
   const google = await getGoogleConnection();
   const googleOn = await googleCalendarConnected();
+  const whatsappCommunity = await getSetting(WHATSAPP_SETTING);
   const attendanceRate =
     totalAttendanceRows > 0 ? Math.round((attendedRows / totalAttendanceRows) * 100) : null;
 
@@ -84,6 +87,9 @@ export default async function AdminHome() {
             ? "connected, but the last sync had a problem. Check →"
             : `connected${google?.email ? ` as ${google.email}` : ""}. Invites and Meet links are sent automatically.`}
       </Link>
+
+      {/* Start page: WhatsApp community link */}
+      <WhatsappSetting current={whatsappCommunity} />
 
       {/* Step-by-step guide to running a round */}
       <div className="mb-8">

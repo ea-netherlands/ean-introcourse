@@ -8,6 +8,7 @@ function FacilitatorSignupPageContent() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
 
@@ -19,7 +20,7 @@ function FacilitatorSignupPageContent() {
     const res = await fetch("/api/facilitator/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name.trim(), email: email.trim().toLowerCase(), password }),
+      body: JSON.stringify({ name: name.trim(), email: email.trim().toLowerCase(), password, linkedinUrl: linkedinUrl.trim() }),
     });
     if (res.ok) {
       setStatus("done");
@@ -61,14 +62,15 @@ function FacilitatorSignupPageContent() {
             { label: "Full name", value: name, onChange: setName, type: "text", placeholder: "Your name" },
             { label: "Email", value: email, onChange: setEmail, type: "email", placeholder: "you@example.com" },
             { label: "Password", value: password, onChange: setPassword, type: "password", placeholder: "Min. 8 characters" },
-          ].map(({ label, value, onChange, type, placeholder }) => (
+            { label: "LinkedIn profile (optional)", value: linkedinUrl, onChange: setLinkedinUrl, type: "url", placeholder: "https://www.linkedin.com/in/your-name", optional: true },
+          ].map(({ label, value, onChange, type, placeholder, optional }) => (
             <div key={label}>
               <label className="block text-sm font-medium mb-1" style={{ color: "var(--text-primary)" }}>{label}</label>
               <input
                 type={type}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                required
+                required={!optional}
                 placeholder={placeholder}
                 className="w-full rounded-xl px-3 py-2.5 text-sm outline-none"
                 style={{ background: "var(--bg-hover)", border: "1px solid var(--border)", color: "var(--text-primary)" }}

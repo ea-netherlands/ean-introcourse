@@ -72,12 +72,6 @@ export const CHECKLIST_TASKS: ChecklistTask[] = [
     guide: "week",
   },
   {
-    key: "progress",
-    label: "Check who has prepared",
-    hint: "On your Overview page, see who finished this week's lessons and quiz and read their answers; send a friendly nudge to anyone who is behind.",
-    phases: ["s2", "s3", "s4", "s5"],
-  },
-  {
     key: "agenda",
     label: "Share an agenda before the session",
     hint: "In your group's chat channel or WhatsApp, so participants know what to expect.",

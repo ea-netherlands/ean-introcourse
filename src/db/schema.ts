@@ -33,6 +33,7 @@ export const groups = pgTable("groups", {
   googleEventId: text("google_event_id"), // the group's event series in the EA calendar
   googleMeetLink: text("google_meet_link"), // the Meet link Google made for that series
   googleSyncedHash: text("google_synced_hash"), // title/description/location last sent (no repeat update emails)
+  whatsappUrl: text("whatsapp_url"), // the group's WhatsApp link on the start page (migration 0016)
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -60,6 +61,9 @@ export const participants = pgTable(
     // Profile
     bio: text("bio"),
     avatarUrl: text("avatar_url"),
+    linkedinUrl: text("linkedin_url"), // shown on their profile (migration 0016)
+    // WhatsApp link on their start page, set by an admin (overrides group/community, src/lib/whatsapp.ts)
+    whatsappUrl: text("whatsapp_url"),
 
     // Timeslot availability e.g. ["early_monday","late_thursday"]
     availability: jsonb("availability").$type<string[]>(),
@@ -441,4 +445,13 @@ export const googleConnection = pgTable("google_connection", {
   lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
   lastError: text("last_error"),
   lastErrorAt: timestamp("last_error_at", { withTimezone: true }),
+});
+
+// ---------- site_settings ----------
+// Small admin-editable settings (key → value), e.g. the WhatsApp community link (src/lib/whatsapp.ts).
+
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

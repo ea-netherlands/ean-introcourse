@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { syncGroupSessions } from "@/lib/session-sync";
 import { syncGroupCalendar } from "@/lib/calendar-sync";
+import { cleanLinkedinUrl, cleanWhatsappUrl } from "@/lib/whatsapp";
 import {
   db,
   participants,
@@ -26,6 +27,12 @@ export async function PATCH(req: NextRequest, { params }: Context) {
 
   const update: Record<string, unknown> = {};
   if ("groupId" in body) update.groupId = body.groupId || null;
+  try {
+    if ("whatsappUrl" in body) update.whatsappUrl = cleanWhatsappUrl(body.whatsappUrl);
+    if ("linkedinUrl" in body) update.linkedinUrl = cleanLinkedinUrl(body.linkedinUrl);
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 400 });
+  }
   if ("status" in body) {
     if (!["pending", "active", "completed"].includes(body.status)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });

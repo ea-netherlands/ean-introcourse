@@ -7,13 +7,15 @@ interface Props {
   currentName: string;
   currentBio: string | null;
   currentAvatarUrl: string | null;
+  currentLinkedinUrl: string | null;
 }
 
-export function ProfileEditForm({ currentName, currentBio, currentAvatarUrl }: Props) {
+export function ProfileEditForm({ currentName, currentBio, currentAvatarUrl, currentLinkedinUrl }: Props) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(currentName);
   const [bio, setBio] = useState(currentBio ?? "");
   const [avatarUrl, setAvatarUrl] = useState(currentAvatarUrl ?? "");
+  const [linkedinUrl, setLinkedinUrl] = useState(currentLinkedinUrl ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +28,7 @@ export function ProfileEditForm({ currentName, currentBio, currentAvatarUrl }: P
       const res = await fetch("/api/account/update", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, bio, avatarUrl }),
+        body: JSON.stringify({ name, bio, avatarUrl, linkedinUrl }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
@@ -103,6 +105,24 @@ export function ProfileEditForm({ currentName, currentBio, currentAvatarUrl }: P
           <p className="text-xs mt-0.5 text-right" style={{ color: "var(--text-muted)" }}>
             {bio.length}/500
           </p>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }}>
+            LinkedIn profile <span className="font-normal opacity-60">(optional)</span>
+          </label>
+          <input
+            type="url"
+            value={linkedinUrl}
+            onChange={(e) => setLinkedinUrl(e.target.value)}
+            placeholder="https://www.linkedin.com/in/your-name"
+            className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+            style={{
+              background: "var(--bg-hover)",
+              border: "1px solid var(--border)",
+              color: "var(--text-primary)",
+            }}
+          />
         </div>
 
         <div>

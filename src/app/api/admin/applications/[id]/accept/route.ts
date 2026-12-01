@@ -7,6 +7,7 @@ import { sendEmail, btn, escapeHtml } from "@/lib/email";
 import { appUrl } from "@/lib/url";
 import { syncGroupSessions } from "@/lib/session-sync";
 import { describeSlot, getSlot } from "@/lib/slots";
+import { safeLinkedinUrl } from "@/lib/whatsapp";
 
 const TOKEN_DAYS = 7;
 
@@ -34,6 +35,8 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
     availability: Array.isArray(app.availability) ? (app.availability as string[]) : undefined,
     // A booked slot is a group: accepting places the participant in it straight away.
     groupId: app.slotId ?? undefined,
+    // The LinkedIn link from the application form shows on their profile (they can change it).
+    linkedinUrl: safeLinkedinUrl(app.linkedinUrl),
   });
   const slot = await getSlot(app.slotId);
 

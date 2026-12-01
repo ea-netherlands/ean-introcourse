@@ -31,6 +31,7 @@ interface Slot {
   active: boolean;
   memberCount: number;
   facilitator: { id: string; name: string } | null;
+  whatsappUrl: string | null;
 }
 interface Facilitator { id: string; name: string }
 
@@ -93,6 +94,7 @@ function GroupCard({
     location: slot.location ?? "",
     capacity: slot.capacity == null ? "" : String(slot.capacity),
     bookable: slot.bookable,
+    whatsappUrl: slot.whatsappUrl ?? "",
   });
   // Dates follow the cohort start unless the group has its own (an exception). Without a
   // cohort start the group needs its own dates.
@@ -131,6 +133,7 @@ function GroupCard({
       location: form.format === "online" ? null : form.location,
       capacity: form.capacity === "" ? null : Number(form.capacity),
       bookable: form.bookable,
+      whatsappUrl: form.whatsappUrl,
     });
     setBusy(false);
     if (!r.ok) return fail(r.status, r.error);
@@ -244,6 +247,13 @@ function GroupCard({
             <input className={input} value={form.location} onChange={(e) => set("location", e.target.value)} placeholder="e.g. EAN office, Amsterdam" />
           </div>
         )}
+      </div>
+
+      <div>
+        <span className={label}>
+          WhatsApp group link <span className="font-normal text-slate-400">· optional; the group&apos;s start page then links here instead of the WhatsApp community</span>
+        </span>
+        <input className={input} value={form.whatsappUrl} onChange={(e) => set("whatsappUrl", e.target.value)} placeholder="https://chat.whatsapp.com/…" />
       </div>
 
       <div>

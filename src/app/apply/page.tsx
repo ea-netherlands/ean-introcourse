@@ -609,6 +609,33 @@ function ApplyPageContent() {
                   </div>
                 </Field>
 
+                <Field label="Do you prefer sessions online or in person?" required>
+                  <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
+                    Most sessions take place online. Depending on interest, we may host groups in our Amsterdam office.
+                  </p>
+                  <div className="flex gap-3">
+                    {[
+                      { value: "online", label: "💻 Online" },
+                      { value: "in_person", label: "🏢 In person" },
+                      { value: "no_preference", label: "🤷 No preference" },
+                    ].map(({ value, label }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setOnlinePreference(value)}
+                        className="flex-1 py-2.5 rounded-xl text-sm transition-colors border font-medium"
+                        style={{
+                          background: onlinePreference === value ? "rgba(22,135,156,0.12)" : "var(--bg-hover)",
+                          borderColor: onlinePreference === value ? "var(--color-ea-teal)" : "var(--border)",
+                          color: onlinePreference === value ? "var(--color-ea-teal)" : "var(--text-secondary)",
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+
                 {useSlots ? (
                   <Field label="Which group would you like to join?" required hint="Pick up to 3, in order of preference">
                     <SlotPicker
@@ -619,6 +646,8 @@ function ApplyPageContent() {
                       onNoneFitChange={setNoneFit}
                       noneText={noneFitText}
                       onNoneTextChange={setNoneFitText}
+                      languagePreference={language}
+                      formatPreference={onlinePreference}
                     />
                   </Field>
                 ) : (
@@ -651,32 +680,6 @@ function ApplyPageContent() {
                 </Field>
                 )}
 
-                <Field label="Do you prefer sessions online or in person?" required>
-                  <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
-                    Most sessions take place online. Depending on interest, we may host groups in our Amsterdam office.
-                  </p>
-                  <div className="flex gap-3">
-                    {[
-                      { value: "online", label: "💻 Online" },
-                      { value: "in_person", label: "🏢 In person" },
-                      { value: "no_preference", label: "🤷 No preference" },
-                    ].map(({ value, label }) => (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => setOnlinePreference(value)}
-                        className="flex-1 py-2.5 rounded-xl text-sm transition-colors border font-medium"
-                        style={{
-                          background: onlinePreference === value ? "rgba(22,135,156,0.12)" : "var(--bg-hover)",
-                          borderColor: onlinePreference === value ? "var(--color-ea-teal)" : "var(--border)",
-                          color: onlinePreference === value ? "var(--color-ea-teal)" : "var(--text-secondary)",
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </Field>
               </>
             )}
 

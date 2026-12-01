@@ -170,6 +170,9 @@ npx tsc --noEmit     # typecheck (passes as of 2026-11-12)
   applicants pick up to 3 slots in order (`SlotPicker`); the **1st choice books a place immediately**
   (`applications.slot_id`, claimed inside a transaction with `SELECT … FOR UPDATE` in
   `src/lib/slots.ts`), 2nd/3rd are back-ups (`slot_choice_2/3`). "None of these times" stays possible.
+  The language and online/in-person questions come first and sort the slots: groups matching both are shown,
+  the rest (marked "Other language"/"Other format"; hybrid and groups without a language fit everyone) sit
+  behind "Show more"; chosen slots always stay visible; with no match at all, every slot is shown.
   Places taken = non-rejected applications with that slot_id, so rejecting/deleting frees the place.
   Accepting puts the participant into the slot's group. With no bookable slots the form falls back to
   the old time-slot question. Public list: `GET /api/slots`.

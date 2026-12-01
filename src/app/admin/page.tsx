@@ -5,6 +5,7 @@ import { CourseGuide } from "./course-guide";
 import Link from "next/link";
 import { db, ensureMigrated, participants, groups, fellowshipSessions, sessionAttendance } from "@/db";
 import { eq, count, sql } from "drizzle-orm";
+import { getGoogleConnection, googleCalendarConnected } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,8 @@ export default async function AdminHome() {
   const totalSessions = Number(sessionStats[0]?.n ?? 0);
   const attendedRows = Number(attendanceStats[0]?.attended ?? 0);
   const totalAttendanceRows = Number(attendanceStats[0]?.total ?? 0);
+  const google = await getGoogleConnection();
+  const googleOn = await googleCalendarConnected();
   const attendanceRate =
     totalAttendanceRows > 0 ? Math.round((attendedRows / totalAttendanceRows) * 100) : null;
 
@@ -66,6 +69,21 @@ export default async function AdminHome() {
           sub={totalAttendanceRows > 0 ? `${attendedRows}/${totalAttendanceRows} tracked` : "No data yet"}
         />
       </div>
+
+      {/* Google Calendar status */}
+      <Link
+        href="/admin/google"
+        className={`flex flex-wrap items-center gap-x-2 mb-8 text-sm rounded-xl border px-4 py-3 ${
+          !googleOn ? "border-amber-200 bg-amber-50 text-amber-800" : google?.lastError ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-white text-slate-700"
+        }`}
+      >
+        <strong>Google Calendar:</strong>
+        {!googleOn
+          ? "not connected, so no calendar invites or automatic Meet links yet. Set it up →"
+          : google?.lastError
+            ? "connected, but the last sync had a problem. Check →"
+            : `connected${google?.email ? ` as ${google.email}` : ""}. Invites and Meet links are sent automatically.`}
+      </Link>
 
       {/* Step-by-step guide to running a round */}
       <div className="mb-8">

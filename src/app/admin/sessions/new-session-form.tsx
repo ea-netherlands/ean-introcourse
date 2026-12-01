@@ -196,7 +196,7 @@ export function NewSessionForm({
               </span>
               {!googleConfigured && (
                 <p className="text-[11px] text-amber-600 mt-0.5">
-                  GOOGLE_* env vars not configured — set them to enable this.
+                  Connect Google under Admin → Google Calendar to enable this.
                 </p>
               )}
               {googleConfigured && createMeet && (

@@ -2,12 +2,14 @@
  * PATCH /api/sessions/[id]  { meetLink?, agenda?, scheduledAt? }
  * For the facilitator of the session's group (or role admin): add the meeting link or move a
  * session. Moving sets time_locked, so the automatic sync (src/lib/session-sync.ts) keeps it.
+ * The group's Google Calendar series follows (src/lib/calendar-sync.ts).
  */
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureMigrated, fellowshipSessions } from "@/db";
 import { canAccessGroup, getCurrentParticipant } from "@/lib/auth";
 import { ADMIN_COOKIE, verifyAdminSession } from "@/lib/admin-session";
+import { syncGroupCalendar } from "@/lib/calendar-sync";
 
 interface Context { params: Promise<{ id: string }> }
 
@@ -42,5 +44,7 @@ export async function PATCH(req: NextRequest, { params }: Context) {
   }
   if (!Object.keys(update).length) return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   await db.update(fellowshipSessions).set(update).where(eq(fellowshipSessions.id, id));
+  // Google Calendar follows: a moved session moves for every guest (Google emails them).
+  if (s.groupId) await syncGroupCalendar(s.groupId);
   return NextResponse.json({ ok: true });
 }

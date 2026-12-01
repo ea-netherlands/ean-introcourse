@@ -9,11 +9,13 @@
  * - Extra future automatic sessions without attendance are removed when there are fewer dates.
  * - Every current group member gets an attendance row for upcoming sessions, so reminders
  *   (cron/daily) also reach people who joined after the session was created.
+ * - Then the group's Google Calendar series is updated (src/lib/calendar-sync.ts).
  */
 import { and, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import { cohorts, db, ensureMigrated, fellowshipSessions, groups, participants, sessionAttendance } from "@/db";
 import { effectiveDates, timeOf } from "@/lib/cohort-dates";
 import { newId } from "@/lib/ids";
+import { syncGroupCalendar } from "@/lib/calendar-sync";
 
 const TZ = "Europe/Amsterdam";
 
@@ -123,6 +125,8 @@ export async function syncGroupSessions(groupId: string): Promise<{ created: num
     const missing = upcoming.flatMap((u) => members.filter((m) => !key.has(`${u.id}|${m.id}`)).map((m) => ({ sessionId: u.id, participantId: m.id })));
     for (const row of missing) await db.insert(sessionAttendance).values(row);
   }
+  // Google Calendar follows (invites, times, Meet link); a no-op when Google isn't connected.
+  await syncGroupCalendar(g.id);
   return result;
 }
 

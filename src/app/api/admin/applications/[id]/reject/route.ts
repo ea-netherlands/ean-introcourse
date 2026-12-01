@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db, ensureMigrated, applications } from "@/db";
 import { eq } from "drizzle-orm";
 import { sendEmail, escapeHtml } from "@/lib/email";
+import { syncGroupCalendar } from "@/lib/calendar-sync";
 
 interface Ctx { params: Promise<{ id: string }> }
 
@@ -10,7 +11,7 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
   const { id } = await params;
 
   const [app] = await db
-    .select({ id: applications.id, status: applications.status, name: applications.name, email: applications.email })
+    .select({ id: applications.id, status: applications.status, name: applications.name, email: applications.email, slotId: applications.slotId })
     .from(applications)
     .where(eq(applications.id, id))
     .limit(1);
@@ -19,6 +20,8 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
   if (app.status !== "pending") return NextResponse.json({ error: "Already handled" }, { status: 409 });
 
   await db.update(applications).set({ status: "rejected" }).where(eq(applications.id, id));
+  // Their reserved place is freed: Google sends them a cancellation of the group's invite.
+  if (app.slotId) await syncGroupCalendar(app.slotId);
 
   // Send rejection email with the standard EAN template
   await sendEmail({

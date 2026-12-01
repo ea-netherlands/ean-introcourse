@@ -99,8 +99,8 @@ npx tsc --noEmit     # typecheck (passes as of 2026-11-12)
 - Migrations are **hand-written** SQL in `drizzle/NNNN_*.sql` (`drizzle-kit generate` needs a TTY).
   Separate statements with `--> statement-breakpoint`; prefer `ADD COLUMN IF NOT EXISTS`.
   Every file **must** also be added by hand to `drizzle/meta/_journal.json` or it is silently skipped.
-- Existing: 0000–0012 (`0008_group_timing`, `0009_application_study_field`, `0010_lesson_comments`,
-  `0011_slot_booking`, `0012_tracker`, `0013_clean_cohorts`, `0014_cohort_start`). Ignore the stray
+- Existing: 0000–0015 (`0008_group_timing`, `0009_application_study_field`, `0010_lesson_comments`,
+  `0011_slot_booking`, `0012_tracker`, `0013_clean_cohorts`, `0014_cohort_start`, `0015_google_calendar`). Ignore the stray
   `0000_new_the_fallen.sql` (not in the journal). Production build runs `db:migrate` first.
 - `ensureMigrated()` caches per process → **restart the dev server after adding a migration**.
 - PGlite allows **one process**: stop the dev server before `npm run db:migrate`.
@@ -108,7 +108,7 @@ npx tsc --noEmit     # typecheck (passes as of 2026-11-12)
   passwordHash, groupId, availability, bio, avatar_url), `groups`, `applications`, `login_tokens`,
   `onboarding_tokens`, `http_sessions`, `lesson_progress`, `lesson_responses`, `group_posts`
   (`group_id` NULL = General chat), `group_post_replies`, `fellowship_sessions`,
-  `session_attendance`, `email_log`. `exercise_responses` and `modules` are legacy/dead.
+  `session_attendance`, `email_log`, `google_connection`. `exercise_responses` and `modules` are legacy/dead.
 - IDs via `newId(prefix)` in `src/lib/ids.ts` (`p_`, `f_`, `fs_`, …).
 
 ## Auth
@@ -218,10 +218,23 @@ npx tsc --noEmit     # typecheck (passes as of 2026-11-12)
   link (self-requested and admin-sent), password reset, admin forgot-password, and 24h session reminders from
   `cron/daily` (one per attendee, tracked in `session_attendance.invite_sent_at`; needs
   `CRON_SECRET` in production).
-- **Google Meet:** `src/lib/google-calendar.ts` (pure `crypto` + fetch — NOT `google-auth-library`,
-  which breaks Turbopack). It signs a JWT with `sub` = `GOOGLE_CALENDAR_ID`, which requires
-  **domain-wide delegation** for the service account in Google Workspace; without
-  `GOOGLE_*` env vars the toggle is disabled and a link is pasted manually.
+- **Google Calendar** (migration 0015): `src/lib/google-calendar.ts` (access; pure `crypto` + fetch — NOT
+  `google-auth-library`, which breaks Turbopack) and `src/lib/calendar-sync.ts` (the sync). An admin connects
+  programmes@ once at `/admin/google` (OAuth "Connect Google": `GOOGLE_OAUTH_CLIENT_ID/_SECRET`, consent screen
+  Internal, redirect `<APP_URL>/api/admin/google/callback`; refresh token in table `google_connection`). The older
+  service account + domain-wide delegation (`GOOGLE_SERVICE_ACCOUNT_*`, `GOOGLE_CALENDAR_ID`) still works as fallback.
+  Every active group with automatic sessions gets **one recurring event series** (id `ean` + hex of the group id,
+  `groups.google_event_id`) with an automatic Meet link (`groups.google_meet_link`, also filled into sessions
+  without a link). Guests: facilitator, the group's participants, and **pending applications that booked the group
+  as 1st choice** (reserved place; rejecting/deleting/moving removes them, Google emails a cancellation). Guests
+  can't see each other. The site is the source of truth: `syncGroupCalendar()` compares and only changes what
+  differs (sendUpdates=all); occurrence n = session week n (moved sessions become moved occurrences);
+  title/description/location are only re-sent when their hash (`groups.google_synced_hash`) changes. It runs at
+  the end of `syncGroupSessions` (so after group/cohort saves, accept, assign, cron) and after apply (via `after()`),
+  reject, application/participant delete or move, session edits/deletes and meet-link changes; deleting a group
+  cancels its series. Errors never break the request: they show on `/admin/google` and the admin homepage.
+  Local tests: `GOOGLE_TEST_AUTH_URL/_TOKEN_URL/_API_BASE` point at a mock Google (ignored in production).
+  Without Google everything works as before (links pasted by hand, the "Auto-create Google Meet" toggle disabled).
 
 ## Availability / time slots
 
@@ -246,7 +259,7 @@ One vocabulary everywhere: `src/lib/availability.ts` (`monday_1730`, `monday_193
 ## Open work (as of 2026-11-12)
 
 1. Production setup the owner must do: `CRON_SECRET` in Vercel (reminders), Resend domain
-   verification for the From address, optional `GOOGLE_*` vars + domain-wide delegation,
+   verification for the From address, Google Calendar (OAuth client env vars + Connect at /admin/google),
    a new `ADMIN_PASSWORD`.
 2. No dedicated privacy page (apply links to effectiefaltruisme.nl/privacy).
 3. Smaller gaps: avatar is a URL, no upload; saved quiz answers

@@ -29,6 +29,10 @@ export const groups = pgTable("groups", {
   location: text("location"), // address/city for hybrid or in-person slots
   capacity: integer("capacity"), // places available to applicants
   bookable: boolean("bookable").default(false).notNull(), // shown on /apply
+  // ── Google Calendar (migration 0015, src/lib/calendar-sync.ts) ──
+  googleEventId: text("google_event_id"), // the group's event series in the EA calendar
+  googleMeetLink: text("google_meet_link"), // the Meet link Google made for that series
+  googleSyncedHash: text("google_synced_hash"), // title/description/location last sent (no repeat update emails)
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -424,4 +428,17 @@ export const cohorts = pgTable("cohorts", {
   name: text("name").primaryKey(),
   startDate: text("start_date"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ---------- google_connection ----------
+// The EA Google account an admin connected (one row, id "main"), see src/lib/google-calendar.ts.
+
+export const googleConnection = pgTable("google_connection", {
+  id: text("id").primaryKey(),
+  email: text("email"),
+  refreshToken: text("refresh_token").notNull(),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).defaultNow().notNull(),
+  lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  lastErrorAt: timestamp("last_error_at", { withTimezone: true }),
 });
